@@ -81,7 +81,6 @@ export interface DashboardStats {
 }
 
 const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
-const PUBLIC_SETTINGS_KEYS = ['hero_image', 'hero_image_1', 'hero_image_2', 'hero_image_3'];
 
 const safeJson = async (res: Response): Promise<any> => {
   try {
@@ -475,15 +474,13 @@ export const api = {
     return json.data;
   },
 
-  // Site settings (tampilan)
+  // Site settings (tampilan) — dibaca lewat backend agar tidak bergantung pada RLS anon.
   async getSettings(): Promise<SiteSettings> {
-    const { data: rows, error } = await supabase
-      .from('site_settings')
-      .select('key,value')
-      .in('key', PUBLIC_SETTINGS_KEYS);
-    if (error) throw error;
+    const res = await fetch(`${API_BASE}/settings`);
+    const json = await safeJson(res);
+    if (!res.ok) throw new Error(json?.error || 'Gagal memuat pengaturan situs');
 
-    const settings = Object.fromEntries((rows || []).map((row) => [row.key, row.value ?? ''])) as SiteSettings;
+    const settings = (json?.data || {}) as SiteSettings;
     setSettingsCache(settings);
     return settings;
   },
